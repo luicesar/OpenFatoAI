@@ -146,6 +146,8 @@
       'ai.sending.openai':     'Sending to OpenAI\u2026',
       'ai.sending.anthropic':  'Sending to Claude\u2026',
       'ai.received':           'Response received.',
+      'ai.error.truncated':    'The model hit its token limit before writing an answer (reasoning models spend tokens thinking). Try a shorter transcript or a model without reasoning.',
+      'ai.error.empty':        'The model returned an empty answer. Try again or pick another model.',
 
       // Default prompt template
       'default.prompt':        'Answer in English. Be direct and brief.\nFirst line: concise answer. Second line: reason in 1 sentence (only if necessary).',
@@ -429,6 +431,8 @@
       'ai.sending.openai':     'Enviando para OpenAI\u2026',
       'ai.sending.anthropic':  'Enviando para Claude\u2026',
       'ai.received':           'Resposta recebida.',
+      'ai.error.truncated':    'O modelo atingiu o limite de tokens antes de escrever a resposta (modelos de raciocínio gastam tokens pensando). Tente uma transcrição menor ou um modelo sem raciocínio.',
+      'ai.error.empty':        'O modelo devolveu uma resposta vazia. Tente novamente ou escolha outro modelo.',
       'error.prefix':          'Erro: ',
       'error.exception':       'Exce\u00e7\u00e3o: ',
 

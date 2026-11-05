@@ -6,6 +6,7 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 
 ### Fixed
 - Transcriptions: Save is only enabled after a successful AI summary, so an error message can no longer be saved as if it were the summary. Home: Save is hidden while a new AI request runs.
+- AI summaries: a response with no text (e.g. a reasoning model that spent every token thinking) now shows a clear message instead of the raw JSON, and Save stays disabled. OpenCode Go token limit raised from 4096 to 16384 so long summaries are no longer left empty.
 
 ## [0.1.2] - 2026-11-04
 

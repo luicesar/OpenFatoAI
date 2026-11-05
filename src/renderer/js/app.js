@@ -195,10 +195,12 @@ startBtn.addEventListener('click', async () => {
             const audioDurationSeconds = (Date.now() - _homeRecordingStartTime) / 1000;
             const res = await window.electronAPI.sendText({ text: fullTranscript, prompt, model, audioDurationSeconds });
             if (res && res.ok) {
-              const aiText = extractAiText(res) || JSON.stringify(res.result);
-              if (aiResponseEl) aiResponseEl.textContent = aiText;
-              log(window.t('ai.received'));
-              _maybeShowHomeSave();
+              const aiText = extractAiText(res);
+              if (aiResponseEl) aiResponseEl.textContent = aiText || emptyAiMessage(res);
+              if (aiText) {
+                log(window.t('ai.received'));
+                _maybeShowHomeSave();
+              }
             } else {
               const errMsg = res && res.error ? res.error : JSON.stringify(res);
               if (aiResponseEl) aiResponseEl.textContent = window.t('error.prefix') + errMsg;
@@ -229,10 +231,12 @@ startBtn.addEventListener('click', async () => {
           _hideHomeSave();
           const res = await window.electronAPI.sendAudio({ mimeType: blob.type, base64 });
           if (res && res.ok) {
-            const aiText = extractAiText(res) || JSON.stringify(res.result);
-            if (aiResponseEl) aiResponseEl.textContent = aiText;
-            log(window.t('ai.received'));
-            _maybeShowHomeSave();
+            const aiText = extractAiText(res);
+            if (aiResponseEl) aiResponseEl.textContent = aiText || emptyAiMessage(res);
+            if (aiText) {
+              log(window.t('ai.received'));
+              _maybeShowHomeSave();
+            }
           } else {
             const errMsg = res && res.error ? res.error : JSON.stringify(res);
             if (aiResponseEl) aiResponseEl.textContent = window.t('error.prefix') + errMsg;
@@ -404,9 +408,9 @@ if (sendAiBtn) {
     try {
       const res = await window.electronAPI.sendText({ text, prompt, model });
       if (res && res.ok) {
-        const aiText = extractAiText(res) || JSON.stringify(res.result);
-        if (aiResponseEl) aiResponseEl.textContent = aiText;
-        _maybeShowHomeSave();
+        const aiText = extractAiText(res);
+        if (aiResponseEl) aiResponseEl.textContent = aiText || emptyAiMessage(res);
+        if (aiText) _maybeShowHomeSave();
       } else {
         if (aiResponseEl) aiResponseEl.textContent = window.t('error.prefix') + (res && res.error ? res.error : JSON.stringify(res));
       }
@@ -874,6 +878,14 @@ function extractAiText(res) {
   if (anthropicText) return anthropicText;
   if (res.result.body && !res.result.json) return res.result.body;
   return null;
+}
+
+/** Message for a 200 response that carried no text (e.g. a reasoning model spent every token thinking). */
+function emptyAiMessage(res) {
+  const j = res?.result?.json;
+  const reason = j?.choices?.[0]?.finish_reason || j?.candidates?.[0]?.finishReason || j?.stop_reason;
+  const cut = reason === 'length' || reason === 'MAX_TOKENS' || reason === 'max_tokens';
+  return window.t(cut ? 'ai.error.truncated' : 'ai.error.empty');
 }
 
 function applyActiveAiSource(source, save = true) {
@@ -1875,11 +1887,12 @@ async function sendTranscriptToAI(promptKey, btn, summaryType) {
     const payload = { text, prompt };
     if (selectedModel) payload.model = selectedModel;
     const res = await window.electronAPI.sendText(payload);
+    const okText = res.ok ? extractAiText(res) : null;
     const aiText = res.ok
-      ? (extractAiText(res) || JSON.stringify(res.result))
+      ? (okText || emptyAiMessage(res))
       : (res.error ? window.t('error.prefix') + res.error : JSON.stringify(res.result));
     if (transcriptAiPanel) transcriptAiPanel.textContent = aiText;
-    summaryOk = !!res.ok;
+    summaryOk = !!okText;
     _lastSummaryType = summaryType;
   } catch (err) {
     if (transcriptAiPanel) transcriptAiPanel.textContent = window.t('error.prefix') + err.message;

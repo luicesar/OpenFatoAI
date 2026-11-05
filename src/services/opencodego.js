@@ -24,7 +24,7 @@ function sendToOpenCodeGo(item, cfg, options = {}) {
       model    : cfg?.model || OPENCODEGO_DEFAULT_MODEL,
       baseUrl  : OPENCODEGO_BASE_URL,
       label    : 'OpenCode Go',
-      maxTokens: 4096, // reasoning models spend part of the budget on thinking
+      maxTokens: 16384, // reasoning models spend part of the budget on thinking; 4096 left long summaries empty
       extraHeaders: { 'x-opencode-session': SESSION_ID, 'User-Agent': `openfatoai/${APP_VERSION}` },
     },
     options,
