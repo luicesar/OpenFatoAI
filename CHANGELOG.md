@@ -2,6 +2,11 @@
 
 All notable changes are documented here. Format based on [Keep a Changelog](https://keepachangelog.com/), versioning follows [SemVer](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- Transcriptions: Save is only enabled after a successful AI summary, so an error message can no longer be saved as if it were the summary. Home: Save is hidden while a new AI request runs.
+
 ## [0.1.2] - 2026-11-04
 
 ### Added

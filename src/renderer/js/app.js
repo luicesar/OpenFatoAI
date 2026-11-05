@@ -79,6 +79,11 @@ function _newHomeSession() {
   if (copyHomeBtn)   copyHomeBtn.classList.add('hidden');
 }
 
+/** Hide Save while a new AI request runs, so a failed one never leaves it pointing at an error message. */
+function _hideHomeSave() {
+  if (homeSaveBtn) { homeSaveBtn.style.display = 'none'; homeSaveBtn.disabled = true; }
+}
+
 /** Show the Save button only when there is actual AI response text. */
 function _maybeShowHomeSave() {
   const hasResponse = aiResponseEl && aiResponseEl.textContent.trim().length > 0;
@@ -185,6 +190,7 @@ startBtn.addEventListener('click', async () => {
           log(window.t('ai.sending.anthropic'));
           if (aiResponseHeader) aiResponseHeader.classList.remove('hidden');
           if (aiResponseEl) { aiResponseEl.classList.remove('hidden'); aiResponseEl.textContent = window.t('ai.waiting'); }
+          _hideHomeSave();
           try {
             const audioDurationSeconds = (Date.now() - _homeRecordingStartTime) / 1000;
             const res = await window.electronAPI.sendText({ text: fullTranscript, prompt, model, audioDurationSeconds });
@@ -220,6 +226,7 @@ startBtn.addEventListener('click', async () => {
           log(aiSendingMsg());
           if (aiResponseHeader) aiResponseHeader.classList.remove('hidden');
           if (aiResponseEl) { aiResponseEl.classList.remove('hidden'); aiResponseEl.textContent = window.t('ai.waiting'); }
+          _hideHomeSave();
           const res = await window.electronAPI.sendAudio({ mimeType: blob.type, base64 });
           if (res && res.ok) {
             const aiText = extractAiText(res) || JSON.stringify(res.result);
@@ -392,6 +399,7 @@ if (sendAiBtn) {
     if (aiResponseHeader) aiResponseHeader.classList.remove('hidden');
     if (aiResponseEl) aiResponseEl.classList.remove('hidden');
     if (aiResponseEl) aiResponseEl.textContent = aiSendingMsg();
+    _hideHomeSave();
 
     try {
       const res = await window.electronAPI.sendText({ text, prompt, model });
@@ -1861,6 +1869,7 @@ async function sendTranscriptToAI(promptKey, btn, summaryType) {
   if (transcriptAiPanel) transcriptAiPanel.classList.remove('hidden');
   if (transcriptAiPanelHeader) transcriptAiPanelHeader.classList.remove('hidden');
   if (transcriptAiPanel) transcriptAiPanel.textContent = window.t('btn.sendAi.loading');
+  let summaryOk = false; // Save is only offered for a real summary, never for an error message
   try {
     const selectedModel = modelSelectTranscriptions?.value || modelSelectHome?.value;
     const payload = { text, prompt };
@@ -1870,6 +1879,7 @@ async function sendTranscriptToAI(promptKey, btn, summaryType) {
       ? (extractAiText(res) || JSON.stringify(res.result))
       : (res.error ? window.t('error.prefix') + res.error : JSON.stringify(res.result));
     if (transcriptAiPanel) transcriptAiPanel.textContent = aiText;
+    summaryOk = !!res.ok;
     _lastSummaryType = summaryType;
   } catch (err) {
     if (transcriptAiPanel) transcriptAiPanel.textContent = window.t('error.prefix') + err.message;
@@ -1878,7 +1888,7 @@ async function sendTranscriptToAI(promptKey, btn, summaryType) {
     if (labelEl) labelEl.textContent = originalLabel;
     const hasContent = !!(transcriptAiPanel?.textContent.trim());
     if (transcriptAiCopyBtn) transcriptAiCopyBtn.disabled = !hasContent;
-    if (transcriptSaveBtn)   transcriptSaveBtn.disabled   = !hasContent || !_currentSessionHash;
+    if (transcriptSaveBtn)   transcriptSaveBtn.disabled   = !summaryOk || !hasContent || !_currentSessionHash;
   }
 }
 
