@@ -1311,6 +1311,7 @@ const transcriptAiPanelHeader = document.getElementById('transcriptAiPanelHeader
 const transcriptAiBtns        = document.getElementById('transcriptAiBtns');
 const transcriptSendAiDetailedBtn = document.getElementById('transcriptSendAiDetailedBtn');
 const transcriptSendAiAgendaBtn   = document.getElementById('transcriptSendAiAgendaBtn');
+const transcriptSendAiAssistantBtn = document.getElementById('transcriptSendAiAssistantBtn');
 const transcriptAiCopyBtn     = document.getElementById('transcriptAiCopyBtn');
 const transcriptSaveBtn       = document.getElementById('transcriptSaveBtn');
 
@@ -1326,7 +1327,13 @@ let _transTimerInterval = null;
 let _transSeconds        = 0;
 let _lastRecordedSeconds = 0;    // preserved after stopTransTimer zeroes _transSeconds
 let _currentSessionHash  = null; // unique hash per recording session
-let _lastSummaryType     = null; // 'short' | 'detailed'
+const SUMMARY_PROMPT_KEYS = {
+  short:     'transcriptions.aiPrompt',
+  detailed:  'transcriptions.aiPromptDetailed',
+  agenda:    'transcriptions.aiPromptAgenda',
+  assistant: 'transcriptions.aiPromptAssistant',
+};
+let _lastSummaryType     = null; // 'short' | 'detailed' | 'agenda' | 'assistant'
 let _activeAiSource      = null; // resolved at save time
 
 // ── system audio capture state ────────────────────────────────────
@@ -1923,6 +1930,12 @@ if (transcriptSendAiAgendaBtn) {
   );
 }
 
+if (transcriptSendAiAssistantBtn) {
+  transcriptSendAiAssistantBtn.addEventListener('click', () =>
+    sendTranscriptToAI('transcriptions.aiPromptAssistant', transcriptSendAiAssistantBtn, 'assistant')
+  );
+}
+
 if (transcriptAiCopyBtn) {
   transcriptAiCopyBtn.addEventListener('click', async () => {
     const text = transcriptAiPanel ? transcriptAiPanel.textContent.trim() : '';
@@ -2009,7 +2022,7 @@ if (transcriptSaveBtn) {
       summary_type:     _lastSummaryType,
       transcript_text:  transcriptText,
       ai_summary:       aiSummary,
-      prompt_used:      window.t(_lastSummaryType === 'detailed' ? 'transcriptions.aiPromptDetailed' : 'transcriptions.aiPrompt'),
+      prompt_used:      window.t(SUMMARY_PROMPT_KEYS[_lastSummaryType] || 'transcriptions.aiPrompt'),
       recorded_seconds: _lastRecordedSeconds,
       ai_provider:      aiProvider,
       ai_model:         aiModel,
