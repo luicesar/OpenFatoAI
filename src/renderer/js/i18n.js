@@ -67,6 +67,8 @@
       'transcriptions.speaker.mic':    '(Me)',
       'transcriptions.speaker.system': 'Video',
       'btn.copy':                'Copy',
+      'btn.fontDecrease':        'Decrease font size',
+      'btn.fontIncrease':        'Increase font size',
       'btn.copy.done':           'Copied!',
 
       // Home — labels
@@ -354,6 +356,8 @@
       'transcriptions.speaker.mic':    '(Eu)',
       'transcriptions.speaker.system': 'Vídeo',
       'btn.copy':                'Copiar',
+      'btn.fontDecrease':        'Diminuir fonte',
+      'btn.fontIncrease':        'Aumentar fonte',
       'btn.copy.done':           'Copiado!',
 
       // Home — labels

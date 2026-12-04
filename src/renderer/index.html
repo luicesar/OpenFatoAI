@@ -959,7 +959,11 @@
             </div>
             <div id="transcriptAiPanelHeader" class="hidden flex-1 min-w-0 flex items-center">
               <span class="text-[11px] font-semibold text-zinc-400 dark:text-zinc-600 uppercase tracking-widest">✦ IA</span>
-              <div class="ml-auto flex items-center gap-1.5">
+              <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5">
+                <button id="transcriptAiFontDecBtn" type="button" data-i18n-title="btn.fontDecrease" title="Diminuir fonte" aria-label="Diminuir fonte"
+                  class="flex items-center justify-center min-w-[1.75rem] text-xs font-semibold px-2 py-0.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-500 dark:text-zinc-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">A−</button>
+                <button id="transcriptAiFontIncBtn" type="button" data-i18n-title="btn.fontIncrease" title="Aumentar fonte" aria-label="Aumentar fonte"
+                  class="flex items-center justify-center min-w-[1.75rem] text-xs font-semibold px-2 py-0.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-500 dark:text-zinc-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">A+</button>
                 <button id="transcriptAiCopyBtn" disabled
                   class="flex items-center gap-1 text-xs px-2 py-0.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-500 dark:text-zinc-400 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
                   <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">

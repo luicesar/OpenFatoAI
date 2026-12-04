@@ -1313,6 +1313,8 @@ const transcriptSendAiDetailedBtn = document.getElementById('transcriptSendAiDet
 const transcriptSendAiAgendaBtn   = document.getElementById('transcriptSendAiAgendaBtn');
 const transcriptSendAiAssistantBtn = document.getElementById('transcriptSendAiAssistantBtn');
 const transcriptAiCopyBtn     = document.getElementById('transcriptAiCopyBtn');
+const transcriptAiFontDecBtn  = document.getElementById('transcriptAiFontDecBtn');
+const transcriptAiFontIncBtn  = document.getElementById('transcriptAiFontIncBtn');
 const transcriptSaveBtn       = document.getElementById('transcriptSaveBtn');
 
 // ── engine state ─────────────────────────────────────────────────
@@ -1935,6 +1937,28 @@ if (transcriptSendAiAssistantBtn) {
     sendTranscriptToAI('transcriptions.aiPromptAssistant', transcriptSendAiAssistantBtn, 'assistant')
   );
 }
+
+// AI panel font size (px), adjustable with A− / A+ and remembered between sessions
+const AI_FONT_MIN = 10, AI_FONT_MAX = 28, AI_FONT_DEFAULT = 14;
+let _aiFontSize = AI_FONT_DEFAULT;
+try {
+  const saved = parseInt(localStorage.getItem('aiPanelFontSize'), 10);
+  if (saved >= AI_FONT_MIN && saved <= AI_FONT_MAX) _aiFontSize = saved;
+} catch (_) { /* storage unavailable */ }
+
+function _applyAiFontSize() {
+  if (transcriptAiPanel) transcriptAiPanel.style.fontSize = _aiFontSize + 'px';
+  if (transcriptAiFontDecBtn) transcriptAiFontDecBtn.disabled = _aiFontSize <= AI_FONT_MIN;
+  if (transcriptAiFontIncBtn) transcriptAiFontIncBtn.disabled = _aiFontSize >= AI_FONT_MAX;
+  try { localStorage.setItem('aiPanelFontSize', String(_aiFontSize)); } catch (_) {}
+}
+function _changeAiFontSize(delta) {
+  _aiFontSize = Math.min(AI_FONT_MAX, Math.max(AI_FONT_MIN, _aiFontSize + delta));
+  _applyAiFontSize();
+}
+if (transcriptAiFontDecBtn) transcriptAiFontDecBtn.addEventListener('click', () => _changeAiFontSize(-2));
+if (transcriptAiFontIncBtn) transcriptAiFontIncBtn.addEventListener('click', () => _changeAiFontSize(2));
+_applyAiFontSize();
 
 if (transcriptAiCopyBtn) {
   transcriptAiCopyBtn.addEventListener('click', async () => {
