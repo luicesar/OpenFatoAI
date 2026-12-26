@@ -4,6 +4,15 @@ All notable changes are documented here. Format based on [Keep a Changelog](http
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-26
+
+### Added
+- Transcriptions: **Fix text** button. After you press Stop, the active AI corrects misheard words, spelling and punctuation directly in the transcript, keeping the lines and speakers. **Undo fix** restores the original. Only the text is sent to the AI provider, never the audio.
+- Transcriptions: Copy button on the transcript card.
+- Transcriptions: AI Meeting Assistant button.
+- Transcriptions: A− / A+ buttons to change the font size of the AI panel.
+- OpenCode Go: `claude-haiku-5-5` is available and is now the default model.
+
 ### Fixed
 - Transcriptions: Save is only enabled after a successful AI summary, so an error message can no longer be saved as if it were the summary. Home: Save is hidden while a new AI request runs.
 - AI summaries: a response with no text (e.g. a reasoning model that spent every token thinking) now shows a clear message instead of the raw JSON, and Save stays disabled. OpenCode Go token limit raised from 4096 to 16384 so long summaries are no longer left empty.

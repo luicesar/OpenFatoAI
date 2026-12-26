@@ -71,9 +71,11 @@ Atenção: `sql.js` usa WASM e `@huggingface/transformers` é ESM — ambos dese
 2. Dispara `build-windows.yml` e `build-macos.yml` via GitHub Actions (`gh workflow run`)
 3. Espera os dois runs terminarem (`gh run watch`)
 4. Baixa os artefatos (`gh run download`) para `dist/windows/` e `dist/macOS/`
-5. Renomeia para o padrão `openfatoai_<versão>_win.exe`, `openfatoai_<versão>.dmg`, `openfatoai_<versão>-arm64.dmg`
+5. Renomeia para o padrão `openfatoai_<versão>_win.exe`, `openfatoai_<versão>.dmg`, `openfatoai_<versão>_arm64.dmg`
 6. Limpa apenas artefatos antigos conhecidos (zips, .exe/.dmg de versões anteriores) — preserva diretórios auxiliares (`linux-unpacked/`, `builder-debug.yml`, etc.)
-7. Envia os 5 arquivos finais via `scp` para o servidor de downloads (`RELEASE_VPS`, `RELEASE_VPS_KEY` e `RELEASE_VPS_DIR`, definidos em `scripts/release.env` — veja `scripts/release.env.example`)
+7. Gera os `.sha256` e envia os 10 arquivos finais via `scp` para o servidor de downloads (`RELEASE_VPS`, `RELEASE_VPS_KEY` e `RELEASE_VPS_DIR`, definidos em `scripts/release.env` — veja `scripts/release.env.example`)
 8. Verifica o conteúdo remoto via `ssh`
+
+Depois do script, faça à mão: atualizar os links de download no repositório do site e criar a release `v<versão>` no GitHub com os mesmos arquivos (o aviso de atualização do app consulta essa release).
 
 Pré-requisito: `gh` CLI instalado em `~/.local/bin/gh` (já feito) e autenticado via `gh auth login` (o usuário roda isso interativamente — não é automatizável).
