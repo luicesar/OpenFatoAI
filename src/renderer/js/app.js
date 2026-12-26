@@ -813,7 +813,8 @@ const _MODEL_LABELS = {
   'gpt-4.1-mini':              'GPT-4.1 Mini',
   'o1':                        'o1 (Raciocínio)',
   'o3-mini':                   'o3-mini (Raciocínio Rápido)',
-  'kimi-k3':                   'Kimi K3 (Recomendado)',
+  'claude-haiku-5-5':          'Haiku 5.5 (Recomendado)',
+  'kimi-k3':                   'Kimi K3',
   'deepseek-v4.1-flash':       'DeepSeek V4.1 Flash (Rápido)',
   'glm-5.3-flash':             'GLM-5.3 Flash (Equilibrado)',
   'kimi-k3.1-pro':             'Kimi K3.1 Pro (Mais Preciso)',
@@ -825,7 +826,7 @@ const _MODEL_LABELS = {
 const _AI_DEFAULTS = {
   anthropic: ['claude-opus-4-8', 'claude-opus-4-7', 'claude-sonnet-4-6', 'claude-haiku-4-5-20251001'],
   openai:    ['gpt-4o', 'gpt-4o-mini', 'o1', 'o3-mini', 'gpt-4.1', 'gpt-4.1-mini'],
-  opencodego: ['kimi-k3', 'deepseek-v4.1-flash', 'glm-5.3-flash', 'kimi-k3.1-pro'],
+  opencodego: ['claude-haiku-5-5', 'kimi-k3', 'deepseek-v4.1-flash', 'glm-5.3-flash', 'kimi-k3.1-pro'],
   gemini:    ['gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'],
 };
 
@@ -874,18 +875,23 @@ function extractAiText(res) {
   if (geminiText) return geminiText;
   const openaiText = j?.choices?.[0]?.message?.content;
   if (openaiText) return openaiText;
-  const anthropicText = j?.content?.[0]?.text;
+  // Reasoning models may put a thinking block before the text block
+  const anthropicText = Array.isArray(j?.content) ? j.content.find(b => b.type === 'text')?.text : null;
   if (anthropicText) return anthropicText;
   if (res.result.body && !res.result.json) return res.result.body;
   return null;
 }
 
-/** Message for a 200 response that carried no text (e.g. a reasoning model spent every token thinking). */
-function emptyAiMessage(res) {
+/** True when the provider stopped because it hit the output token limit. */
+function isAiAnswerTruncated(res) {
   const j = res?.result?.json;
   const reason = j?.choices?.[0]?.finish_reason || j?.candidates?.[0]?.finishReason || j?.stop_reason;
-  const cut = reason === 'length' || reason === 'MAX_TOKENS' || reason === 'max_tokens';
-  return window.t(cut ? 'ai.error.truncated' : 'ai.error.empty');
+  return reason === 'length' || reason === 'MAX_TOKENS' || reason === 'max_tokens';
+}
+
+/** Message for a 200 response that carried no text (e.g. a reasoning model spent every token thinking). */
+function emptyAiMessage(res) {
+  return window.t(isAiAnswerTruncated(res) ? 'ai.error.truncated' : 'ai.error.empty');
 }
 
 function applyActiveAiSource(source, save = true) {
@@ -1093,7 +1099,7 @@ if (saveOpenCodeGoCfgBtn) {
       if (opencodegoApiKeyInput) opencodegoApiKeyInput.value = '';
     }
 
-    const model = opencodegoModelSelect ? opencodegoModelSelect.value : 'kimi-k3';
+    const model = opencodegoModelSelect ? opencodegoModelSelect.value : 'claude-haiku-5-5';
     await window.electronAPI.saveConfig({ opencodegoModel: model });
     showToastSaved();
     // checkApiKeyBanner will enable the toggle now that a key is saved
@@ -1316,6 +1322,8 @@ const transcriptAiCopyBtn     = document.getElementById('transcriptAiCopyBtn');
 const transcriptAiFontDecBtn  = document.getElementById('transcriptAiFontDecBtn');
 const transcriptAiFontIncBtn  = document.getElementById('transcriptAiFontIncBtn');
 const transcriptSaveBtn       = document.getElementById('transcriptSaveBtn');
+const fixTranscriptBtn        = document.getElementById('fix-transcript-btn');
+const copyTranscriptBtn       = document.getElementById('copy-transcript-btn');
 
 // ── engine state ─────────────────────────────────────────────────
 let _transAudioCtx    = null;
@@ -1547,6 +1555,8 @@ async function startTranscription() {
   window.electronAPI.diarizationReset().catch(() => {});
   if (transcriptSaveBtn) { transcriptSaveBtn.disabled = true; }
   if (startTranscriptionBtn) startTranscriptionBtn.disabled = true;
+  _fixOriginals = null;
+  _updateFixBtn();
   // Hide AI buttons container and reset AI panel at the start of a new session
   if (transcriptAiBtns) transcriptAiBtns.classList.add('hidden');
   if (transcriptAiPanel) transcriptAiPanel.classList.add('hidden');
@@ -1658,6 +1668,7 @@ async function startTranscription() {
     }
     if (startTranscriptionBtn) startTranscriptionBtn.disabled = false;
     _transActive = false;
+    _updateFixBtn();
     if (_progressCleanup) { _progressCleanup(); _progressCleanup = null; }
   }
 }
@@ -1710,6 +1721,7 @@ async function stopTranscription() {
   if (transcriptAiBtns && transcriptLog && transcriptLog.textContent.trim()) {
     transcriptAiBtns.classList.remove('hidden');
   }
+  _updateFixBtn();
 }
 
 // ── System audio capture ──────────────────────────────────────────
@@ -1865,11 +1877,177 @@ function _clearTranscriptions() {
   // Clearing mid-recording keeps the session alive: its hash is still needed to Save
   if (!_transActive) _currentSessionHash = null;
   _lastSummaryType    = null;
+  _fixOriginals       = null;
+  _updateFixBtn();
 }
 
 if (clearTranscriptBtn) {
   clearTranscriptBtn.addEventListener('click', () => {
     _clearTranscriptions();
+  });
+}
+
+// ── Fix transcript text with the active AI ────────────────────────
+// Batches stay small because some providers cap the answer at 1024 tokens.
+const FIX_BATCH_CHARS = 2000;
+const FIX_PARALLEL    = 4;
+let _fixInProgress    = false;
+let _fixOriginals     = null; // [{ node, text }] while a correction can be undone
+let _aiSummaryPending = 0;
+
+function _setFixLabel(key) {
+  const labelEl = fixTranscriptBtn?.querySelector('span[data-i18n]');
+  if (!labelEl) return;
+  labelEl.dataset.i18n = key; // keeps the current state when the language changes
+  labelEl.textContent = window.t(key);
+}
+
+function _updateFixBtn() {
+  if (!fixTranscriptBtn) return;
+  // Start stays disabled from the click on Start until the last chunk is flushed after Stop
+  const recording = !!startTranscriptionBtn?.disabled;
+  fixTranscriptBtn.disabled = _fixInProgress || recording || _aiSummaryPending > 0 || !transcriptLog?.textContent.trim();
+  _setFixLabel(_fixInProgress ? 'btn.fixTranscript.loading' : _fixOriginals ? 'btn.fixTranscript.undo' : 'btn.fixTranscript');
+}
+
+/**
+ * Parses "[n] text" lines into a Map(n -> text). A truncated answer loses its last, incomplete line.
+ * Some models drop the numbers: then lines are matched by position, only if the count is the same.
+ */
+function _parseFixedLines(answer, truncated, batch) {
+  const fixed = new Map();
+  let current = null;
+  for (const raw of answer.split('\n')) {
+    const m = raw.match(/^\s*\**\[(\d+)\]\**:?\s*(.*)$/);
+    if (m) {
+      current = Number(m[1]);
+      fixed.set(current, m[2].trim());
+    } else if (current !== null && raw.trim()) {
+      fixed.set(current, `${fixed.get(current)} ${raw.trim()}`.trim());
+    }
+  }
+  if (truncated && current !== null) fixed.delete(current);
+  if (current === null && !truncated) {
+    const rows = answer.split('\n').map(r => r.trim()).filter(Boolean);
+    if (rows.length === batch.length) rows.forEach((row, i) => fixed.set(batch[i].id, row));
+  }
+  return fixed;
+}
+
+/** Rejects answers that dropped or invented a large part of the line. */
+function _isPlausibleFix(original, fixed) {
+  if (!fixed) return false;
+  if (original.length < 20) return fixed.length <= original.length + 20;
+  return fixed.length >= original.length * 0.5 && fixed.length <= original.length * 1.6;
+}
+
+function _undoFix() {
+  for (const { node, text } of _fixOriginals) node.nodeValue = text;
+  _fixOriginals = null;
+  setTranscriptStatus(window.t('transcriptions.status.idle'), 'idle');
+  _updateFixBtn();
+}
+
+async function fixTranscript() {
+  if (_fixInProgress || !transcriptLog) return;
+  if (_fixOriginals) { _undoFix(); return; }
+
+  // The spoken text is the last node of each line; the speaker tag, if any, comes before it
+  const items = Array.from(transcriptLog.querySelectorAll('p'))
+    .map(p => p.lastChild)
+    .filter(node => node?.nodeType === Node.TEXT_NODE && node.nodeValue.trim())
+    .map((node, i) => ({ id: i + 1, node, text: node.nodeValue, sent: node.nodeValue.replace(/\s+/g, ' ').trim() }));
+  if (!items.length) return;
+
+  const batches = [];
+  let size = Infinity;
+  for (const item of items) {
+    if (size + item.sent.length > FIX_BATCH_CHARS) { batches.push([]); size = 0; }
+    batches[batches.length - 1].push(item);
+    size += item.sent.length;
+  }
+
+  const locked = [
+    startTranscriptionBtn, clearTranscriptBtn, transcriptSaveBtn, transcriptSendAiBtn,
+    transcriptSendAiDetailedBtn, transcriptSendAiAgendaBtn, transcriptSendAiAssistantBtn,
+  ].filter(Boolean).map(el => ({ el, disabled: el.disabled }));
+  locked.forEach(({ el }) => { el.disabled = true; });
+  _fixInProgress = true;
+  _updateFixBtn();
+  setTranscriptStatus(window.t('btn.fixTranscript.loading'), 'processing');
+
+  const model  = modelSelectTranscriptions?.value || modelSelectHome?.value;
+  const prompt = window.t('transcriptions.fixPrompt');
+  const changed = [];
+  let skipped = 0;
+  let error   = null;
+  const fixBatch = async (batch) => {
+    const payload = { text: batch.map(i => `[${i.id}] ${i.sent}`).join('\n'), prompt, lowEffort: true };
+    if (model) payload.model = model;
+    const res = await window.electronAPI.sendText(payload);
+    if (!res.ok) throw new Error(res.error || window.t('ai.error.empty'));
+    const answer = extractAiText(res);
+    if (!answer) throw new Error(emptyAiMessage(res));
+
+    const fixed = _parseFixedLines(answer, isAiAnswerTruncated(res), batch);
+    for (const item of batch) {
+      const text = fixed.get(item.id);
+      if (!_isPlausibleFix(item.sent, text)) { skipped++; continue; }
+      if (text === item.sent) continue;
+      item.node.nodeValue = text;
+      changed.push({ node: item.node, text: item.text });
+    }
+  };
+  // Each worker takes the next batch; after a failure no new batch starts, finished ones are kept
+  const worker = async () => {
+    while (batches.length && !error) {
+      try {
+        await fixBatch(batches.shift());
+      } catch (err) {
+        console.error('fixTranscript error', err);
+        error = err.message;
+      }
+    }
+  };
+  try {
+    await Promise.all(Array.from({ length: FIX_PARALLEL }, worker));
+  } finally {
+    locked.forEach(({ el, disabled }) => { el.disabled = disabled; });
+    _fixInProgress = false;
+    if (changed.length) _fixOriginals = changed;
+    _updateFixBtn();
+  }
+
+  if (error)               setTranscriptStatus(window.t('transcriptions.fix.error') + ': ' + error, 'error');
+  else if (skipped)        setTranscriptStatus(`${window.t('transcriptions.fix.skipped')}: ${skipped}`, 'loading');
+  else if (changed.length) setTranscriptStatus(window.t('transcriptions.fix.done'), 'active');
+  else                     setTranscriptStatus(window.t('transcriptions.fix.none'), 'idle');
+}
+
+if (fixTranscriptBtn) fixTranscriptBtn.addEventListener('click', fixTranscript);
+
+// Copy the transcript, one line per row, with the speaker (if any) before the text
+if (copyTranscriptBtn && transcriptLog) {
+  new MutationObserver(() => {
+    copyTranscriptBtn.disabled = !transcriptLog.textContent.trim();
+  }).observe(transcriptLog, { childList: true, characterData: true, subtree: true });
+
+  copyTranscriptBtn.addEventListener('click', async () => {
+    const text = Array.from(transcriptLog.querySelectorAll('p'))
+      .map(p => Array.from(p.childNodes).map(n => n.textContent.trim()).filter(Boolean).join(': '))
+      .filter(Boolean)
+      .join('\n');
+    if (!text) return;
+    const labelEl = copyTranscriptBtn.querySelector('span[data-i18n]');
+    try {
+      await navigator.clipboard.writeText(text);
+      if (labelEl) {
+        labelEl.textContent = window.t('btn.copy.done');
+        setTimeout(() => { labelEl.textContent = window.t('btn.copy'); }, 2000);
+      }
+    } catch {
+      // clipboard unavailable — silently ignore
+    }
   });
 }
 
@@ -1884,6 +2062,8 @@ async function sendTranscriptToAI(promptKey, btn, summaryType) {
   const labelEl = btn.querySelector('span[data-i18n]');
   const originalLabel = labelEl ? labelEl.textContent : '';
   btn.disabled = true;
+  _aiSummaryPending++;
+  _updateFixBtn();
   if (transcriptAiCopyBtn) transcriptAiCopyBtn.disabled = true;
   if (transcriptSaveBtn)   transcriptSaveBtn.disabled = true;
   if (labelEl) labelEl.textContent = window.t('btn.sendAi.loading');
@@ -1907,6 +2087,8 @@ async function sendTranscriptToAI(promptKey, btn, summaryType) {
     if (transcriptAiPanel) transcriptAiPanel.textContent = window.t('error.prefix') + err.message;
   } finally {
     btn.disabled = false;
+    _aiSummaryPending--;
+    _updateFixBtn();
     if (labelEl) labelEl.textContent = originalLabel;
     const hasContent = !!(transcriptAiPanel?.textContent.trim());
     if (transcriptAiCopyBtn) transcriptAiCopyBtn.disabled = !hasContent;

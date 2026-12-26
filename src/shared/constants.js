@@ -23,7 +23,8 @@ const ANTHROPIC_KEY_PATTERN   = /^sk-ant-[A-Za-z0-9_\-]{20,}$/;
 
 // ── OpenCode Go defaults ─────────────────────────────────────────
 const OPENCODEGO_BASE_URL      = 'https://opencode.ai/inference/go/openai/v1';
-const OPENCODEGO_DEFAULT_MODEL = 'kimi-k3';
+const OPENCODEGO_ANTHROPIC_BASE_URL = 'https://opencode.ai/inference/go/anthropic/v1'; // Claude models only
+const OPENCODEGO_DEFAULT_MODEL = 'claude-haiku-5-5';
 const OPENCODEGO_KEY_PATTERN   = /^\S{16,}$/;
 
 // ── Whisper (local transcription) profiles ───────────────────────
@@ -112,6 +113,7 @@ module.exports = {
   OPENAI_DEFAULT_MODEL,
   OPENAI_KEY_PATTERN,
   OPENCODEGO_BASE_URL,
+  OPENCODEGO_ANTHROPIC_BASE_URL,
   OPENCODEGO_DEFAULT_MODEL,
   OPENCODEGO_KEY_PATTERN,
   ANTHROPIC_BASE_URL,

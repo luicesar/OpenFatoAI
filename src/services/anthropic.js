@@ -22,15 +22,16 @@ async function getFetch() {
 /**
  * Send an item to the Anthropic Messages endpoint.
  * item: { kind: 'text'|'screenshot'|'audio', payload }
- * cfg:  { apiKey, model }
+ * cfg:  { apiKey, model, baseUrl?, label?, maxTokens?, effort?, extraHeaders? }
  * options: { prompt?, retries? }
  */
 async function sendToAnthropic(item, cfg, options = {}) {
-  if (!cfg?.apiKey) throw new Error('Anthropic API key not configured. Go to AI Sources → Anthropic AI and enter your key.');
+  const label = cfg?.label || 'Anthropic';
+  if (!cfg?.apiKey) throw new Error(`${label} API key not configured. Go to AI Sources → ${cfg?.label || 'Anthropic AI'} and enter your key.`);
 
   const fetchFn  = await getFetch();
   const model    = cfg.model || 'claude-sonnet-4-6';
-  const endpoint = `${ANTHROPIC_BASE_URL}/messages`;
+  const endpoint = `${cfg.baseUrl || ANTHROPIC_BASE_URL}/messages`;
   const maxTries = options.retries ?? DEFAULT_RETRIES;
 
   // Build the user message content
@@ -70,12 +71,14 @@ async function sendToAnthropic(item, cfg, options = {}) {
     model,
     max_tokens : cfg.maxTokens || 1024,
     messages   : [{ role: 'user', content: userContent }],
+    ...(cfg.effort ? { output_config: { effort: cfg.effort } } : {}),
   };
 
   const headers = {
     'Content-Type'    : 'application/json',
     'x-api-key'       : cfg.apiKey,
     'anthropic-version': ANTHROPIC_VERSION,
+    ...(cfg.extraHeaders || {}),
   };
 
   let attempt   = 0;
@@ -102,7 +105,7 @@ async function sendToAnthropic(item, cfg, options = {}) {
         const errBody    = await res.text().catch(() => '');
         const retryAfter = res.headers.get('retry-after');
         const waitMs     = retryAfter ? parseFloat(retryAfter) * 1000 : DEFAULT_BACKOFF_MS * attempt;
-        lastError = new Error(`Anthropic ${res.status} (rate limit). Retrying after ${waitMs}ms. ${errBody}`);
+        lastError = new Error(`${label} ${res.status} (rate limit). Retrying after ${waitMs}ms. ${errBody}`);
         await sleep(waitMs);
         continue;
       }
@@ -110,14 +113,14 @@ async function sendToAnthropic(item, cfg, options = {}) {
       // 5xx — transient server error
       if (res.status >= 500) {
         const errBody = await res.text().catch(() => '');
-        lastError = new Error(`Anthropic ${res.status}: ${errBody}`);
+        lastError = new Error(`${label} ${res.status}: ${errBody}`);
         await sleep(DEFAULT_BACKOFF_MS * attempt);
         continue;
       }
 
       // 4xx non-retriable
       const errBody = await res.text().catch(() => '');
-      throw new Error(`Anthropic ${res.status}: ${errBody}`);
+      throw new Error(`${label} ${res.status}: ${errBody}`);
 
     } catch (err) {
       lastError = err;

@@ -142,7 +142,8 @@ Automatic real-time speech transcription, 100% local with Whisper.
 3. The button shows a **timer** (e.g. `00:45`) while recording
 4. Speak normally — transcriptions appear in real time in the log
 5. Click **Stop** — the timer disappears and the **total recorded time** is shown
-6. Click one of the summary buttons to process the text with AI
+6. (Optional) Click **Fix text**, next to the model selector, to have the active AI fix spelling and misheard words. The text (not the audio) is sent to the AI provider. **Undo fix** restores the original
+7. Click one of the summary buttons to process the text with AI
 
 > **Note:** You cannot switch sections while a transcription is active. A warning appears if you try.
 
@@ -221,7 +222,7 @@ Set the API key and choose the model:
 
 ### OpenCode Go provider
 
-Models: `kimi-k3` (recommended), `deepseek-v4.1-flash` (fastest), `glm-5.3-flash` (balanced) and `kimi-k3.1-pro` (most accurate). OpenCode Go does not accept audio: when you record, the app first transcribes it with OpenAI Whisper or Gemini, so one of those keys must be configured.
+Models: `claude-haiku-5-5` (recommended), `kimi-k3`, `deepseek-v4.1-flash` (fastest), `glm-5.3-flash` (balanced) and `kimi-k3.1-pro` (most accurate). OpenCode Go does not accept audio: when you record, the app first transcribes it with OpenAI Whisper or Gemini, so one of those keys must be configured.
 
 ### Anthropic provider (Claude)
 

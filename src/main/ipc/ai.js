@@ -191,7 +191,7 @@ function registerAiHandlers() {
         result = await sendToOpenCodeGo(
           { kind: 'text', payload: { text: combinedText } },
           { apiKey, model },
-          {},
+          { lowEffort: !!payload.lowEffort },
         );
       } else if (provider === 'anthropic') {
         const { apiKey, model } = _requireAnthropicKey(cfg);

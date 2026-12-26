@@ -155,7 +155,8 @@ Transcrição automática de fala em tempo real, 100% local via Whisper.
 3. O botão passa a mostrar um **timer** (ex: `00:45`) enquanto grava
 4. Fale normalmente — as transcrições aparecem em tempo real no log
 5. Clique em **Parar** — o timer some e aparece o **tempo total gravado** (ex: `Em progresso | Gravado: 01:23`)
-6. Clique em um dos botões de resumo para processar com IA
+6. (Opcional) Clique em **Corrigir texto**, ao lado do seletor de modelo, para a IA ativa corrigir ortografia e palavras mal reconhecidas. O texto (não o áudio) é enviado ao provedor de IA. **Desfazer correção** restaura o original
+7. Clique em um dos botões de resumo para processar com IA
 
 > **Atenção:** Você não pode trocar de seção enquanto a transcrição estiver ativa. Um aviso aparecerá se tentar navegar.
 
@@ -234,7 +235,7 @@ Configure a chave de API e escolha o modelo:
 
 ### Provedor OpenCode Go
 
-Modelos: `kimi-k3` (recomendado), `deepseek-v4.1-flash` (mais rápido), `glm-5.3-flash` (equilibrado) e `kimi-k3.1-pro` (mais preciso). O OpenCode Go não aceita áudio: ao gravar, o app transcreve antes com o Whisper da OpenAI ou com o Gemini, então é preciso ter uma dessas chaves configurada.
+Modelos: `claude-haiku-5-5` (recomendado), `kimi-k3`, `deepseek-v4.1-flash` (mais rápido), `glm-5.3-flash` (equilibrado) e `kimi-k3.1-pro` (mais preciso). O OpenCode Go não aceita áudio: ao gravar, o app transcreve antes com o Whisper da OpenAI ou com o Gemini, então é preciso ter uma dessas chaves configurada.
 
 ### Provedor Anthropic (Claude)
 

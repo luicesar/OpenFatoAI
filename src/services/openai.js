@@ -80,6 +80,7 @@ async function sendToOpenAI(item, cfg, options = {}) {
     messages: [{ role: 'user', content: userContent }],
     max_tokens: cfg.maxTokens || 1024,
     temperature: cfg.temperature ?? 0.7,
+    ...(cfg.effort ? { reasoning_effort: cfg.effort } : {}),
   };
 
   const headers = {
