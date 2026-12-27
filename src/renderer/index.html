@@ -909,6 +909,7 @@
       <div id="pageTranscriptions" class="hidden flex-1 flex flex-col overflow-hidden p-6 gap-4">
         <div>
           <div class="flex items-center gap-3 mb-1">
+            <span id="recording-indicator" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
             <h1 data-i18n="transcriptions.title" class="text-xl font-semibold text-zinc-900 dark:text-white">Transcrições</h1>
             <span id="transcriptStatus" class="text-xs font-medium px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"></span>
           </div>
@@ -931,6 +932,12 @@
             </svg>
             <span data-i18n="btn.stopTranscription">Parar</span>
           </button>
+          <label data-i18n-title="transcriptions.compact.title" title="Reduz a janela e mostra só a transcrição"
+            class="relative ml-auto inline-flex items-center gap-2 cursor-pointer select-none">
+            <span data-i18n="transcriptions.compact" class="text-xs font-medium text-zinc-500 dark:text-zinc-400 whitespace-nowrap">Modo compacto</span>
+            <input id="compact-mode-toggle" type="checkbox" role="switch" class="peer sr-only" />
+            <span aria-hidden="true" class="relative w-9 h-5 shrink-0 rounded-full bg-zinc-300 dark:bg-zinc-600 peer-checked:bg-indigo-500 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500 peer-focus-visible:ring-offset-2 dark:peer-focus-visible:ring-offset-zinc-950 transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:w-4 after:h-4 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-4"></span>
+          </label>
         </div>
 
         <!-- Partial / in-progress text -->

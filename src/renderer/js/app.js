@@ -1864,6 +1864,24 @@ async function stopSystemCapture() {
 
 if (startTranscriptionBtn) startTranscriptionBtn.addEventListener('click', startTranscription);
 if (stopTranscriptionBtn)  stopTranscriptionBtn.addEventListener('click', stopTranscription);
+
+// Compact mode: shrinks the window and keeps only the transcription controls (see main.css)
+const compactModeToggle = document.getElementById('compact-mode-toggle');
+if (compactModeToggle) {
+  compactModeToggle.addEventListener('change', async () => {
+    const compact = compactModeToggle.checked;
+    compactModeToggle.disabled = true;
+    document.documentElement.classList.toggle('compact', compact);
+    const res = await window.electronAPI.windowSetCompact(compact);
+    if (!res.ok) {
+      console.error('[compact]', res.error);
+      compactModeToggle.checked = !compact;
+      document.documentElement.classList.toggle('compact', !compact);
+    }
+    compactModeToggle.disabled = false;
+  });
+}
+
 // Limpar Transcrições — função extraída para reutilização
 function _clearTranscriptions() {
   if (transcriptLog)          transcriptLog.innerHTML = '';

@@ -147,6 +147,10 @@ Automatic real-time speech transcription, 100% local with Whisper.
 
 > **Note:** You cannot switch sections while a transcription is active. A warning appears if you try.
 
+### Compact mode
+
+Turn on the **Compact mode** switch, next to Start/Stop, to shrink the window and keep only the essentials: Start, Stop, timer, model, **Fix text** and the transcript. It works before or during a recording. Turn it off to return to the previous size and use the summary buttons.
+
 ### AI model selector
 
 At the top there is a **model selector** (dropdown) and a badge with the active provider — identical to Home. You can change the model without leaving the page; the change syncs with the Home selector.

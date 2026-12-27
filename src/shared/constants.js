@@ -61,6 +61,7 @@ const IPC = Object.freeze({
   REGION_CANCELLED:       'region-cancelled',
   WINDOW_MINIMIZE:        'window:minimize',
   WINDOW_MAXIMIZE_TOGGLE: 'window:maximize-toggle',
+  WINDOW_SET_COMPACT:     'window:set-compact',
   WINDOW_CLOSE:           'window:close',
   WINDOW_QUIT:            'window:quit',
   GET_APP_VERSION:        'get-app-version',

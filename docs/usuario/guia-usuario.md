@@ -160,6 +160,10 @@ Transcrição automática de fala em tempo real, 100% local via Whisper.
 
 > **Atenção:** Você não pode trocar de seção enquanto a transcrição estiver ativa. Um aviso aparecerá se tentar navegar.
 
+### Modo compacto
+
+Ligue a chave **Modo compacto**, ao lado de Iniciar/Parar, para reduzir a janela e ver só o essencial: Iniciar, Parar, tempo, modelo, **Corrigir texto** e o texto transcrito. Funciona antes ou durante a gravação. Desligue a chave para voltar ao tamanho anterior e usar os botões de resumo.
+
 ### Seletor de modelo de IA
 
 No topo da tela há um **seletor de modelo** (dropdown) e um badge com o nome do provedor ativo — idêntico ao da Home. Você pode trocar o modelo sem sair da tela; a alteração sincroniza automaticamente com o seletor da Home.

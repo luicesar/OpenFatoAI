@@ -49,6 +49,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // ── Window controls ───────────────────────────────────────────────
   windowMinimize:       () => ipcRenderer.invoke('window:minimize'),
   windowMaximizeToggle: () => ipcRenderer.invoke('window:maximize-toggle'),
+  windowSetCompact:     (compact) => ipcRenderer.invoke('window:set-compact', compact),
   windowClose:          () => ipcRenderer.invoke('window:close'),
   windowQuit:           () => ipcRenderer.invoke('window:quit'),
   getAppVersion:        () => ipcRenderer.invoke('get-app-version'),
